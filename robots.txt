@@ -3,3 +3,5 @@ Allow: /
 Disallow: /partials/
 Disallow: /tools/
 Disallow: /referencia/
+
+Sitemap: https://altiveagencia.github.io/site-adv/sitemap.xml

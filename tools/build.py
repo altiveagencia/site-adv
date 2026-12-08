@@ -8,9 +8,8 @@ Uso:  python tools/build.py
    em todas as páginas, marcando o link da página atual com aria-current.
 3. Escreve sitemap.xml e robots.txt.
 
-Domínio: quando o domínio definitivo existir, basta preenchê-lo em SITE_URL
-(ex.: "https://www.exemplo.adv.br") e correr o script de novo — canonical,
-og:url, dados estruturados e sitemap passam a usar URLs absolutas.
+GitHub Pages: caminhos e metadados usam o subcaminho do repositório, e o
+domínio público é usado para canonical, og:url, dados estruturados e sitemap.
 """
 import datetime
 import html
@@ -23,7 +22,8 @@ from urllib.parse import quote
 sys.path.insert(0, os.path.dirname(__file__))
 from conteudo_areas import AREAS, POSTS, POST_ORDER, FAQ_GERAL, WA_INSS, WA_ADM  # noqa: E402
 
-SITE_URL = ''  # domínio definitivo ainda por confirmar com o cliente
+SITE_URL = 'https://altiveagencia.github.io/site-adv'
+SITE_BASE_PATH = '/site-adv'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = 'Salgado & Basílio Advocacia e Consultoria'
 TODAY = datetime.date.today().isoformat()
@@ -34,6 +34,34 @@ esc = html.escape
 
 def url(path):
     return (SITE_URL.rstrip('/') + path) if SITE_URL else path
+
+
+def base_path(path):
+    if not SITE_BASE_PATH or not path.startswith('/') or path.startswith('//'):
+        return path
+    if path == SITE_BASE_PATH or path.startswith(SITE_BASE_PATH + '/'):
+        return path
+    return SITE_BASE_PATH + path
+
+
+def rewrite_root_urls(text):
+    def rewrite(match):
+        name, value = match.group('name', 'value')
+        if name == 'srcset':
+            value = re.sub(
+                r'(^|,\s*)(/)(?!/)',
+                lambda item: item.group(1) + SITE_BASE_PATH + '/',
+                value,
+            )
+        else:
+            value = base_path(value)
+        return match.group('prefix') + name + '="' + value + '"'
+
+    return re.sub(
+        r'(?P<prefix>\s)(?P<name>href|src|srcset|content)="(?P<value>[^"]*)"',
+        rewrite,
+        text,
+    )
 
 
 def wa(num, msg):
@@ -490,6 +518,7 @@ def inject(rel, parts):
     # canonical / og:url da página inicial e da privacidade
     text = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url(path)}">', text)
     text = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{url(path)}">', text)
+    text = rewrite_root_urls(text)
     with open(full, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
 
