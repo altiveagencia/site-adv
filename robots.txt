@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /partials/
+Disallow: /tools/
+Disallow: /referencia/
